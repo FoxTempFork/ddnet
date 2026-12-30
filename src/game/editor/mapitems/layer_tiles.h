@@ -109,7 +109,7 @@ protected:
 	}
 
 public:
-	CLayerTiles(CEditorMap *pMap, int w, int h);
+	CLayerTiles(CEditorMap *pMap, int w, int h, const CTile *pInitialTiles = nullptr);
 	CLayerTiles(const CLayerTiles &Other);
 	~CLayerTiles() override = default;
 

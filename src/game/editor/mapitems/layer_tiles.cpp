@@ -16,7 +16,7 @@
 #include <iterator>
 #include <numeric>
 
-CLayerTiles::CLayerTiles(CEditorMap *pMap, int w, int h) :
+CLayerTiles::CLayerTiles(CEditorMap *pMap, int w, int h, const CTile *pInitialTiles) :
 	CLayer(pMap, LAYERTYPE_TILES)
 {
 	m_aName[0] = '\0';
@@ -41,7 +41,10 @@ CLayerTiles::CLayerTiles(CEditorMap *pMap, int w, int h) :
 	m_Seed = 0;
 	m_AutoAutomapper = false;
 
-	m_Tiles = CTileGrid((size_t)w * h);
+	if(pInitialTiles)
+		m_Tiles.Load(pInitialTiles, w, h);
+	else
+		m_Tiles = CTileGrid((size_t)w * h);
 }
 
 CLayerTiles::CLayerTiles(const CLayerTiles &Other) :

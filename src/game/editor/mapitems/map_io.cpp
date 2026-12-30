@@ -712,7 +712,11 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 					}
 					else
 					{
-						pTiles = std::make_shared<CLayerTiles>(this, pTilemapItem->m_Width, pTilemapItem->m_Height);
+						// Choose storage directly from the validated design data instead
+						// of allocating a full blank grid only to discard it immediately.
+						const auto *pData = static_cast<const CTile *>(pMap->GetData(pTilemapItem->m_Data));
+						pTiles = std::make_shared<CLayerTiles>(this, pTilemapItem->m_Width, pTilemapItem->m_Height, pData);
+						pMap->UnloadData(pTilemapItem->m_Data);
 						pTiles->m_Color = pTilemapItem->m_Color;
 						pTiles->m_ColorEnv = pTilemapItem->m_ColorEnv;
 						pTiles->m_ColorEnvOffset = pTilemapItem->m_ColorEnvOffset;
@@ -819,15 +823,12 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 						}
 						pMap->UnloadData(pTilemapItem->m_Tune);
 					}
-					else // regular tile layer or game layer
+					else if(pTiles->m_HasGame)
 					{
 						const void *pData = pMap->GetData(pTilemapItem->m_Data);
 						if(pData != nullptr)
 						{
-							if(!pTiles->m_HasGame)
-								pTiles->m_Tiles.Load(static_cast<const CTile *>(pData), pTiles->m_Width, pTiles->m_Height);
-							else
-								mem_copy(pTiles->m_Tiles.Data(), pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
+							mem_copy(pTiles->m_Tiles.Data(), pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
 						}
 						pMap->UnloadData(pTilemapItem->m_Data);
 					}
