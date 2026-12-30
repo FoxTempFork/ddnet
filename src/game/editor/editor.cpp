@@ -4307,7 +4307,7 @@ void CEditor::RenderIngameEntities(const CLayerGroup &Group, const CLayerTiles &
 	else
 	{
 		GetTile = [&](int x, int y) -> std::tuple<unsigned char, unsigned char> {
-			const CTile Tile = TilesLayer.m_pTiles[y * TilesLayer.m_Width + x];
+			const CTile Tile = TilesLayer.m_Tiles[y * TilesLayer.m_Width + x];
 			return {Tile.m_Index - ENTITY_OFFSET, Tile.m_Flags};
 		};
 		GetIndexChecked = [&](int x, int y) -> unsigned char {
@@ -4315,7 +4315,7 @@ void CEditor::RenderIngameEntities(const CLayerGroup &Group, const CLayerTiles &
 			{
 				return 0;
 			}
-			return TilesLayer.m_pTiles[y * TilesLayer.m_Width + x].m_Index - ENTITY_OFFSET;
+			return TilesLayer.m_Tiles[y * TilesLayer.m_Width + x].m_Index - ENTITY_OFFSET;
 		};
 	}
 
@@ -5106,21 +5106,21 @@ void CEditor::AdjustBrushSpecialTiles(bool UseNextFree, int AdjustModifiers, int
 				for(int x = 0; x < pTeleLayer->m_Width; x++)
 				{
 					int i = y * pTeleLayer->m_Width + x;
-					if(!IsValidTeleTile(pTeleLayer->m_pTiles[i].m_Index) || (!UseNextFree && !pTeleLayer->m_pTeleTile[i].m_Number))
+					if(!IsValidTeleTile(pTeleLayer->m_Tiles[i].m_Index) || (!UseNextFree && !pTeleLayer->m_pTeleTile[i].m_Number))
 						continue;
 
 					if(UseNextFree)
 					{
-						if(IsTeleTileCheckpoint(pTeleLayer->m_pTiles[i].m_Index))
+						if(IsTeleTileCheckpoint(pTeleLayer->m_Tiles[i].m_Index))
 							pTeleLayer->m_pTeleTile[i].m_Number = NextFreeCheckpointNumber;
-						else if(IsTeleTileNumberUsedAny(pTeleLayer->m_pTiles[i].m_Index))
+						else if(IsTeleTileNumberUsedAny(pTeleLayer->m_Tiles[i].m_Index))
 							pTeleLayer->m_pTeleTile[i].m_Number = NextFreeTeleNumber;
 					}
 					else if(AdjustValue == 0)
 					{
-						if(IsTeleTileCheckpoint(pTeleLayer->m_pTiles[i].m_Index))
+						if(IsTeleTileCheckpoint(pTeleLayer->m_Tiles[i].m_Index))
 							pTeleLayer->m_pTeleTile[i].m_Number = m_TeleCheckpointNumber;
-						else if(IsTeleTileNumberUsedAny(pTeleLayer->m_pTiles[i].m_Index))
+						else if(IsTeleTileNumberUsedAny(pTeleLayer->m_Tiles[i].m_Index))
 							pTeleLayer->m_pTeleTile[i].m_Number = m_TeleNumber;
 					}
 					else if(AdjustModifiers == 0)
@@ -5139,7 +5139,7 @@ void CEditor::AdjustBrushSpecialTiles(bool UseNextFree, int AdjustModifiers, int
 				for(int x = 0; x < pTuneLayer->m_Width; x++)
 				{
 					int i = y * pTuneLayer->m_Width + x;
-					if(!IsValidTuneTile(pTuneLayer->m_pTiles[i].m_Index) || (!UseNextFree && !pTuneLayer->m_pTuneTile[i].m_Number))
+					if(!IsValidTuneTile(pTuneLayer->m_Tiles[i].m_Index) || (!UseNextFree && !pTuneLayer->m_pTuneTile[i].m_Number))
 						continue;
 
 					if(UseNextFree)
@@ -5162,7 +5162,7 @@ void CEditor::AdjustBrushSpecialTiles(bool UseNextFree, int AdjustModifiers, int
 				for(int x = 0; x < pSwitchLayer->m_Width; x++)
 				{
 					int i = y * pSwitchLayer->m_Width + x;
-					if(!IsValidSwitchTile(pSwitchLayer->m_pTiles[i].m_Index) || (!UseNextFree && !pSwitchLayer->m_pSwitchTile[i].m_Number))
+					if(!IsValidSwitchTile(pSwitchLayer->m_Tiles[i].m_Index) || (!UseNextFree && !pSwitchLayer->m_pSwitchTile[i].m_Number))
 						continue;
 
 					if(UseNextFree)
@@ -5188,7 +5188,7 @@ void CEditor::AdjustBrushSpecialTiles(bool UseNextFree, int AdjustModifiers, int
 				for(int x = 0; x < pSpeedupLayer->m_Width; x++)
 				{
 					int i = y * pSpeedupLayer->m_Width + x;
-					if(!IsValidSpeedupTile(pSpeedupLayer->m_pTiles[i].m_Index))
+					if(!IsValidSpeedupTile(pSpeedupLayer->m_Tiles[i].m_Index))
 						continue;
 
 					if(AdjustValue == 0)

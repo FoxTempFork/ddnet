@@ -85,6 +85,7 @@ public:
 	void ForceRenderQuads(const CQuad *pQuads, int NumQuads, const IEnvelopeEval *pEnvEval, float Alpha);
 	void RenderTile(int x, int y, unsigned char Index, float Scale, ColorRGBA Color);
 	void RenderTilemap(const CTile *pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags);
+	void RenderTilemap(const class CTileGrid &Tiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags);
 
 	// render a rectangle made of IndexIn tiles, over a background made of IndexOut tiles
 	// the rectangle include all tiles in [RectX, RectX+RectW-1] x [RectY, RectY+RectH-1]
@@ -102,9 +103,11 @@ public:
 	void RenderDebugClip(float ClipX, float ClipY, float ClipW, float ClipH, ColorRGBA Color, float Zoom, const char *pLabel);
 
 private:
+	template<typename T>
+	void RenderTiles(const T &Tiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags);
 	using CTileInfo = std::pair<unsigned char, unsigned char>;
 	template<typename T, typename FFetchTile, typename FSetTileColor, typename FAdvanceX>
-	void RenderTilemapImpl(const T *pTiles, int w, int h, float Scale, ColorRGBA Color, const FFetchTile &FetchTile, const FSetTileColor &SetTileColor, const FAdvanceX &AdvanceX, bool ExtendTiles);
+	void RenderTilemapImpl(const T &pTiles, int w, int h, float Scale, ColorRGBA Color, const FFetchTile &FetchTile, const FSetTileColor &SetTileColor, const FAdvanceX &AdvanceX, bool ExtendTiles);
 
 	// RenderTile is called for every tile that is on the screen
 	template<typename T, typename FRenderTile>

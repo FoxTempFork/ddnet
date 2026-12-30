@@ -1052,7 +1052,7 @@ void CEditorMap::PlaceBorderTiles()
 			int x = i % pT->m_Width;
 			int y = i / pT->m_Width;
 
-			CTile Current = pT->m_pTiles[i];
+			CTile Current = pT->m_Tiles[i];
 			Current.m_Index = 1;
 			pT->SetTile(x, y, Current);
 		}

@@ -561,13 +561,13 @@ CUi::EPopupMenuFunctionResult CEditor::PopupGroup(void *pContext, CUIRect View, 
 			{
 				for(int x = 0; x < pGameLayer->m_Width; ++x)
 				{
-					if(pGameLayer->m_pTiles[y * pGameLayer->m_Width + x].m_Index > static_cast<unsigned char>(TILE_NOHOOK))
+					if(pGameLayer->m_Tiles[y * pGameLayer->m_Width + x].m_Index > static_cast<unsigned char>(TILE_NOHOOK))
 						continue;
 
 					bool Found = false;
 					for(const auto &pLayer : vpLayers)
 					{
-						if(x < pLayer->m_Width && y < pLayer->m_Height && pLayer->m_pTiles[y * pLayer->m_Width + x].m_Index)
+						if(x < pLayer->m_Width && y < pLayer->m_Height && pLayer->m_Tiles.At(y * pLayer->m_Width + x).m_Index)
 						{
 							Found = true;
 							break;

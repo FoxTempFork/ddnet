@@ -109,12 +109,12 @@ void CLayerTele::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 			STeleTileStateChange::SData Previous{
 				m_pTeleTile[TgtIndex].m_Number,
 				m_pTeleTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidTeleTile(pTeleLayer->m_pTiles[SrcIndex].m_Index)) && pTeleLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidTeleTile(pTeleLayer->m_Tiles[SrcIndex].m_Index)) && pTeleLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 			{
-				bool IsCheckpoint = IsTeleTileCheckpoint(pTeleLayer->m_pTiles[SrcIndex].m_Index);
-				if(!IsCheckpoint && !IsTeleTileNumberUsed(pTeleLayer->m_pTiles[SrcIndex].m_Index, false))
+				bool IsCheckpoint = IsTeleTileCheckpoint(pTeleLayer->m_Tiles[SrcIndex].m_Index);
+				if(!IsCheckpoint && !IsTeleTileNumberUsed(pTeleLayer->m_Tiles[SrcIndex].m_Index, false))
 				{
 					// Tele tile number is unused. Set a known value which is not 0,
 					// as tiles with number 0 would be ignored by previous versions.
@@ -130,12 +130,12 @@ void CLayerTele::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 					{
 						m_pTeleTile[TgtIndex].m_Number = 0;
 						m_pTeleTile[TgtIndex].m_Type = 0;
-						m_pTiles[TgtIndex].m_Index = 0;
+						m_Tiles[TgtIndex].m_Index = 0;
 
 						STeleTileStateChange::SData Current{
 							m_pTeleTile[TgtIndex].m_Number,
 							m_pTeleTile[TgtIndex].m_Type,
-							m_pTiles[TgtIndex].m_Index};
+							m_Tiles[TgtIndex].m_Index};
 
 						RecordStateChange(fx, fy, Previous, Current);
 						continue;
@@ -146,23 +146,23 @@ void CLayerTele::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 					}
 				}
 
-				m_pTeleTile[TgtIndex].m_Type = pTeleLayer->m_pTiles[SrcIndex].m_Index;
-				m_pTiles[TgtIndex].m_Index = pTeleLayer->m_pTiles[SrcIndex].m_Index;
+				m_pTeleTile[TgtIndex].m_Type = pTeleLayer->m_Tiles[SrcIndex].m_Index;
+				m_Tiles[TgtIndex].m_Index = pTeleLayer->m_Tiles[SrcIndex].m_Index;
 			}
 			else
 			{
 				m_pTeleTile[TgtIndex].m_Number = 0;
 				m_pTeleTile[TgtIndex].m_Type = 0;
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 
-				if(pTeleLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+				if(pTeleLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 					ShowPreventUnusedTilesWarning();
 			}
 
 			STeleTileStateChange::SData Current{
 				m_pTeleTile[TgtIndex].m_Number,
 				m_pTeleTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}
@@ -206,9 +206,9 @@ void CLayerTele::BrushRotate(float Amount)
 		CTeleTile *pTempData1 = new CTeleTile[m_Width * m_Height];
 		CTile *pTempData2 = new CTile[m_Width * m_Height];
 		mem_copy(pTempData1, m_pTeleTile, (size_t)m_Width * m_Height * sizeof(CTeleTile));
-		mem_copy(pTempData2, m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+		mem_copy(pTempData2, m_Tiles.Data(), (size_t)m_Width * m_Height * sizeof(CTile));
 		CTeleTile *pDst1 = m_pTeleTile;
-		CTile *pDst2 = m_pTiles;
+		CTile *pDst2 = m_Tiles.Data();
 		for(int x = 0; x < m_Width; ++x)
 			for(int y = m_Height - 1; y >= 0; --y, ++pDst1, ++pDst2)
 			{
@@ -263,11 +263,11 @@ void CLayerTele::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			STeleTileStateChange::SData Previous{
 				m_pTeleTile[TgtIndex].m_Number,
 				m_pTeleTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidTeleTile((pLt->m_pTiles[SrcIndex]).m_Index)))
+			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidTeleTile((pLt->m_Tiles[SrcIndex]).m_Index)))
 			{
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 				m_pTeleTile[TgtIndex].m_Type = 0;
 				m_pTeleTile[TgtIndex].m_Number = 0;
 
@@ -276,11 +276,11 @@ void CLayerTele::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			}
 			else
 			{
-				m_pTiles[TgtIndex] = pLt->m_pTiles[SrcIndex];
-				if(pLt->m_HasTele && m_pTiles[TgtIndex].m_Index > 0)
+				m_Tiles[TgtIndex] = pLt->m_Tiles[SrcIndex];
+				if(pLt->m_HasTele && m_Tiles[TgtIndex].m_Index > 0)
 				{
-					m_pTeleTile[TgtIndex].m_Type = m_pTiles[TgtIndex].m_Index;
-					bool IsCheckpoint = IsTeleTileCheckpoint(m_pTiles[TgtIndex].m_Index);
+					m_pTeleTile[TgtIndex].m_Type = m_Tiles[TgtIndex].m_Index;
+					bool IsCheckpoint = IsTeleTileCheckpoint(m_Tiles[TgtIndex].m_Index);
 
 					if(!IsCheckpoint && !IsTeleTileNumberUsed(m_pTeleTile[TgtIndex].m_Type, false))
 					{
@@ -297,7 +297,7 @@ void CLayerTele::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					m_pTiles[TgtIndex].m_Index = 0;
+					m_Tiles[TgtIndex].m_Index = 0;
 					m_pTeleTile[TgtIndex].m_Type = 0;
 					m_pTeleTile[TgtIndex].m_Number = 0;
 				}
@@ -306,7 +306,7 @@ void CLayerTele::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			STeleTileStateChange::SData Current{
 				m_pTeleTile[TgtIndex].m_Number,
 				m_pTeleTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}

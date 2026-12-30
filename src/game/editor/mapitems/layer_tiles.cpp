@@ -41,8 +41,7 @@ CLayerTiles::CLayerTiles(CEditorMap *pMap, int w, int h) :
 	m_Seed = 0;
 	m_AutoAutomapper = false;
 
-	m_pTiles = new CTile[m_Width * m_Height];
-	mem_zero(m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+	m_Tiles = CTileGrid((size_t)w * h);
 }
 
 CLayerTiles::CLayerTiles(const CLayerTiles &Other) :
@@ -50,8 +49,7 @@ CLayerTiles::CLayerTiles(const CLayerTiles &Other) :
 {
 	m_Width = Other.m_Width;
 	m_Height = Other.m_Height;
-	m_pTiles = new CTile[m_Width * m_Height];
-	mem_copy(m_pTiles, Other.m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+	m_Tiles = Other.m_Tiles;
 
 	m_Image = Other.m_Image;
 	m_HasGame = Other.m_HasGame;
@@ -72,19 +70,14 @@ CLayerTiles::CLayerTiles(const CLayerTiles &Other) :
 	str_copy(m_aFilename, Other.m_aFilename);
 }
 
-CLayerTiles::~CLayerTiles()
-{
-	delete[] m_pTiles;
-}
-
 CTile CLayerTiles::GetTile(int x, int y) const
 {
-	return m_pTiles[y * m_Width + x];
+	return m_Tiles[y * m_Width + x];
 }
 
 void CLayerTiles::SetTile(int x, int y, CTile Tile)
 {
-	auto CurrentTile = m_pTiles[y * m_Width + x];
+	auto CurrentTile = m_Tiles.At(y * m_Width + x);
 	SetTileIgnoreHistory(x, y, Tile);
 	RecordStateChange(x, y, CurrentTile, Tile);
 
@@ -111,9 +104,9 @@ void CLayerTiles::SetTile(int x, int y, CTile Tile)
 	}
 }
 
-void CLayerTiles::SetTileIgnoreHistory(int x, int y, CTile Tile) const
+void CLayerTiles::SetTileIgnoreHistory(int x, int y, CTile Tile)
 {
-	m_pTiles[y * m_Width + x] = Tile;
+	m_Tiles.Set(y * m_Width + x, Tile);
 }
 
 void CLayerTiles::RecordStateChange(int x, int y, CTile Previous, CTile Tile)
@@ -131,23 +124,14 @@ void CLayerTiles::RecordStateChange(int x, int y, CTile Previous, CTile Tile)
 
 void CLayerTiles::PrepareForSave()
 {
-	for(int y = 0; y < m_Height; y++)
-		for(int x = 0; x < m_Width; x++)
-			m_pTiles[y * m_Width + x].m_Flags &= TILEFLAG_XFLIP | TILEFLAG_YFLIP | TILEFLAG_ROTATE;
-
-	if(m_Image != -1 && m_Color.a == 255)
-	{
-		for(int y = 0; y < m_Height; y++)
-			for(int x = 0; x < m_Width; x++)
-				m_pTiles[y * m_Width + x].m_Flags |= Map()->m_vpImages[m_Image]->m_aTileFlags[m_pTiles[y * m_Width + x].m_Index];
-	}
+	m_Tiles.PrepareForSave(m_Image != -1 && m_Color.a == 255 ? Map()->m_vpImages[m_Image]->m_aTileFlags : nullptr);
 }
 
-void CLayerTiles::MakePalette() const
+void CLayerTiles::MakePalette()
 {
 	for(int y = 0; y < m_Height; y++)
 		for(int x = 0; x < m_Width; x++)
-			m_pTiles[y * m_Width + x].m_Index = y * 16 + x;
+			m_Tiles[y * m_Width + x].m_Index = y * 16 + x;
 }
 
 void CLayerTiles::Render(const CEditorMap *pRenderMap)
@@ -204,13 +188,13 @@ void CLayerTiles::Render(const CEditorMap *pRenderMap)
 	if(RenderOpaque)
 	{
 		Graphics()->BlendNone();
-		Editor()->RenderMap()->RenderTilemap(m_pTiles, m_Width, m_Height, 32.0f, Color, LAYERRENDERFLAG_OPAQUE);
+		Editor()->RenderMap()->RenderTilemap(m_Tiles, m_Width, m_Height, 32.0f, Color, LAYERRENDERFLAG_OPAQUE);
 		Graphics()->BlendNormal();
-		Editor()->RenderMap()->RenderTilemap(m_pTiles, m_Width, m_Height, 32.0f, Color, LAYERRENDERFLAG_TRANSPARENT);
+		Editor()->RenderMap()->RenderTilemap(m_Tiles, m_Width, m_Height, 32.0f, Color, LAYERRENDERFLAG_TRANSPARENT);
 	}
 	else
 	{
-		Editor()->RenderMap()->RenderTilemap(m_pTiles, m_Width, m_Height, 32.0f, Color, 0);
+		Editor()->RenderMap()->RenderTilemap(m_Tiles, m_Width, m_Height, 32.0f, Color, 0);
 	}
 
 	// Render DDRace Layers
@@ -360,7 +344,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 			for(int x = 0; x < r.w; x++)
 			{
 				// copy the tiles
-				pGrabbed->m_pTiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
+				pGrabbed->m_Tiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
 
 				// copy the tele data
 				if(!Editor()->m_ShowPicker)
@@ -377,7 +361,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					const CTile &Tile = pGrabbed->m_pTiles[y * pGrabbed->m_Width + x];
+					const CTile &Tile = pGrabbed->m_Tiles[y * pGrabbed->m_Width + x];
 					if(IsValidTeleTile(Tile.m_Index) && IsTeleTileNumberUsedAny(Tile.m_Index))
 					{
 						pGrabbed->m_pTeleTile[y * pGrabbed->m_Width + x].m_Type = Tile.m_Index;
@@ -404,7 +388,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 			for(int x = 0; x < r.w; x++)
 			{
 				// copy the tiles
-				pGrabbed->m_pTiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
+				pGrabbed->m_Tiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
 
 				// copy the speedup data
 				if(!Editor()->m_ShowPicker)
@@ -419,7 +403,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					const CTile &Tile = pGrabbed->m_pTiles[y * pGrabbed->m_Width + x];
+					const CTile &Tile = pGrabbed->m_Tiles[y * pGrabbed->m_Width + x];
 					if(IsValidSpeedupTile(Tile.m_Index))
 					{
 						pGrabbed->m_pSpeedupTile[y * pGrabbed->m_Width + x].m_Type = Tile.m_Index;
@@ -448,7 +432,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 			for(int x = 0; x < r.w; x++)
 			{
 				// copy the tiles
-				pGrabbed->m_pTiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
+				pGrabbed->m_Tiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
 
 				// copy the switch data
 				if(!Editor()->m_ShowPicker)
@@ -462,7 +446,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					const CTile &Tile = pGrabbed->m_pTiles[y * pGrabbed->m_Width + x];
+					const CTile &Tile = pGrabbed->m_Tiles[y * pGrabbed->m_Width + x];
 					if(IsValidSwitchTile(Tile.m_Index))
 					{
 						pGrabbed->m_pSwitchTile[y * pGrabbed->m_Width + x].m_Type = Tile.m_Index;
@@ -491,7 +475,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 		{
 			for(int x = 0; x < r.w; x++)
 			{
-				pGrabbed->m_pTiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
+				pGrabbed->m_Tiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
 
 				if(!Editor()->m_ShowPicker)
 				{
@@ -503,7 +487,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					const CTile &Tile = pGrabbed->m_pTiles[y * pGrabbed->m_Width + x];
+					const CTile &Tile = pGrabbed->m_Tiles[y * pGrabbed->m_Width + x];
 					if(IsValidTuneTile(Tile.m_Index))
 					{
 						pGrabbed->m_pTuneTile[y * pGrabbed->m_Width + x].m_Type = Tile.m_Index;
@@ -538,7 +522,7 @@ int CLayerTiles::BrushGrab(CLayerGroup *pBrush, CUIRect Rect)
 		// copy the tiles
 		for(int y = 0; y < r.h; y++)
 			for(int x = 0; x < r.w; x++)
-				pGrabbed->m_pTiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
+				pGrabbed->m_Tiles[y * pGrabbed->m_Width + x] = GetTile(r.x + x, r.y + y);
 		str_copy(pGrabbed->m_aFilename, pGrabbed->Map()->m_aFilename);
 	}
 
@@ -587,7 +571,7 @@ void CLayerTiles::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			if(!Destructive && HasTile)
 				continue;
 
-			SetTile(fx, fy, Empty ? CTile{TILE_AIR} : pLt->m_pTiles[(y * pLt->m_Width + x % pLt->m_Width) % (pLt->m_Width * pLt->m_Height)]);
+			SetTile(fx, fy, Empty ? CTile{TILE_AIR} : pLt->m_Tiles[(y * pLt->m_Width + x % pLt->m_Width) % (pLt->m_Width * pLt->m_Height)]);
 		}
 	}
 	FlagModified(sx, sy, w, h);
@@ -637,7 +621,7 @@ void CLayerTiles::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 
 void CLayerTiles::BrushFlipX()
 {
-	BrushFlipXImpl(m_pTiles);
+	BrushFlipXImpl(m_Tiles.Data());
 
 	if(m_HasTele || m_HasSpeedup || m_HasTune)
 		return;
@@ -645,15 +629,15 @@ void CLayerTiles::BrushFlipX()
 	bool Rotate = !(m_HasGame || m_HasFront || m_HasSwitch) || Editor()->IsAllowPlaceUnusedTiles();
 	for(int y = 0; y < m_Height; y++)
 		for(int x = 0; x < m_Width; x++)
-			if(!Rotate && !IsRotatableTile(m_pTiles[y * m_Width + x].m_Index))
-				m_pTiles[y * m_Width + x].m_Flags = 0;
+			if(!Rotate && !IsRotatableTile(m_Tiles[y * m_Width + x].m_Index))
+				m_Tiles[y * m_Width + x].m_Flags = 0;
 			else
-				m_pTiles[y * m_Width + x].m_Flags ^= (m_pTiles[y * m_Width + x].m_Flags & TILEFLAG_ROTATE) ? TILEFLAG_YFLIP : TILEFLAG_XFLIP;
+				m_Tiles[y * m_Width + x].m_Flags ^= (m_Tiles[y * m_Width + x].m_Flags & TILEFLAG_ROTATE) ? TILEFLAG_YFLIP : TILEFLAG_XFLIP;
 }
 
 void CLayerTiles::BrushFlipY()
 {
-	BrushFlipYImpl(m_pTiles);
+	BrushFlipYImpl(m_Tiles.Data());
 
 	if(m_HasTele || m_HasSpeedup || m_HasTune)
 		return;
@@ -661,10 +645,10 @@ void CLayerTiles::BrushFlipY()
 	bool Rotate = !(m_HasGame || m_HasFront || m_HasSwitch) || Editor()->IsAllowPlaceUnusedTiles();
 	for(int y = 0; y < m_Height; y++)
 		for(int x = 0; x < m_Width; x++)
-			if(!Rotate && !IsRotatableTile(m_pTiles[y * m_Width + x].m_Index))
-				m_pTiles[y * m_Width + x].m_Flags = 0;
+			if(!Rotate && !IsRotatableTile(m_Tiles[y * m_Width + x].m_Index))
+				m_Tiles[y * m_Width + x].m_Flags = 0;
 			else
-				m_pTiles[y * m_Width + x].m_Flags ^= (m_pTiles[y * m_Width + x].m_Flags & TILEFLAG_ROTATE) ? TILEFLAG_XFLIP : TILEFLAG_YFLIP;
+				m_Tiles[y * m_Width + x].m_Flags ^= (m_Tiles[y * m_Width + x].m_Flags & TILEFLAG_ROTATE) ? TILEFLAG_XFLIP : TILEFLAG_YFLIP;
 }
 
 void CLayerTiles::BrushRotate(float Amount)
@@ -677,8 +661,8 @@ void CLayerTiles::BrushRotate(float Amount)
 	{
 		// 90° rotation
 		CTile *pTempData = new CTile[m_Width * m_Height];
-		mem_copy(pTempData, m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
-		CTile *pDst = m_pTiles;
+		mem_copy(pTempData, m_Tiles.Data(), (size_t)m_Width * m_Height * sizeof(CTile));
+		CTile *pDst = m_Tiles.Data();
 		bool Rotate = !(m_HasGame || m_HasFront) || Editor()->IsAllowPlaceUnusedTiles();
 		for(int x = 0; x < m_Width; ++x)
 			for(int y = m_Height - 1; y >= 0; --y, ++pDst)
@@ -717,16 +701,7 @@ const char *CLayerTiles::TypeName() const
 
 void CLayerTiles::Resize(int NewW, int NewH)
 {
-	CTile *pNewData = new CTile[NewW * NewH];
-	mem_zero(pNewData, (size_t)NewW * NewH * sizeof(CTile));
-
-	// copy old data
-	for(int y = 0; y < std::min(NewH, m_Height); y++)
-		mem_copy(&pNewData[y * NewW], &m_pTiles[y * m_Width], std::min(m_Width, NewW) * sizeof(CTile));
-
-	// replace old
-	delete[] m_pTiles;
-	m_pTiles = pNewData;
+	m_Tiles.Resize(m_Width, m_Height, NewW, NewH);
 	m_Width = NewW;
 	m_Height = NewH;
 
@@ -753,7 +728,7 @@ void CLayerTiles::Resize(int NewW, int NewH)
 
 void CLayerTiles::Shift(EShiftDirection Direction)
 {
-	ShiftImpl(m_pTiles, Direction, Map()->m_ShiftBy);
+	ShiftImpl(m_Tiles.Data(), Direction, Map()->m_ShiftBy);
 }
 
 void CLayerTiles::ShowInfo()
@@ -771,27 +746,27 @@ void CLayerTiles::ShowInfo()
 		for(int x = StartX; x < EndX; x++)
 		{
 			int c = x + y * m_Width;
-			if(m_pTiles[c].m_Index)
+			if(m_Tiles.At(c).m_Index)
 			{
 				char aBuf[4];
 				if(Editor()->m_ShowTileInfo == CEditor::SHOW_TILE_HEXADECIMAL)
 				{
-					str_hex(aBuf, sizeof(aBuf), &m_pTiles[c].m_Index, 1);
+					str_hex(aBuf, sizeof(aBuf), &m_Tiles.At(c).m_Index, 1);
 					aBuf[2] = '\0'; // would otherwise be a space
 				}
 				else
 				{
-					str_format(aBuf, sizeof(aBuf), "%d", m_pTiles[c].m_Index);
+					str_format(aBuf, sizeof(aBuf), "%d", m_Tiles.At(c).m_Index);
 				}
 				Graphics()->QuadsText(x * 32, y * 32, 16.0f, aBuf);
 
-				char aFlags[4] = {m_pTiles[c].m_Flags & TILEFLAG_XFLIP ? 'X' : ' ',
-					m_pTiles[c].m_Flags & TILEFLAG_YFLIP ? 'Y' : ' ',
-					m_pTiles[c].m_Flags & TILEFLAG_ROTATE ? 'R' : ' ',
+				char aFlags[4] = {m_Tiles.At(c).m_Flags & TILEFLAG_XFLIP ? 'X' : ' ',
+					m_Tiles.At(c).m_Flags & TILEFLAG_YFLIP ? 'Y' : ' ',
+					m_Tiles.At(c).m_Flags & TILEFLAG_ROTATE ? 'R' : ' ',
 					0};
 				Graphics()->QuadsText(x * 32, y * 32 + 16, 16.0f, aFlags);
 			}
-			x += m_pTiles[c].m_Skip;
+			x += m_Tiles.At(c).m_Skip;
 		}
 
 	Graphics()->QuadsEnd();
@@ -951,16 +926,16 @@ void CLayerTiles::FillGameTiles(EGameTileOp Fill)
 						STeleTileStateChange::SData Previous{
 							pTLayer->m_pTeleTile[TileIndex].m_Number,
 							pTLayer->m_pTeleTile[TileIndex].m_Type,
-							pTLayer->m_pTiles[TileIndex].m_Index};
+							pTLayer->m_Tiles[TileIndex].m_Index};
 
-						pTLayer->m_pTiles[TileIndex].m_Index = TILE_AIR + Result;
+						pTLayer->m_Tiles[TileIndex].m_Index = TILE_AIR + Result;
 						pTLayer->m_pTeleTile[TileIndex].m_Number = 1;
 						pTLayer->m_pTeleTile[TileIndex].m_Type = TILE_AIR + Result;
 
 						STeleTileStateChange::SData Current{
 							pTLayer->m_pTeleTile[TileIndex].m_Number,
 							pTLayer->m_pTeleTile[TileIndex].m_Type,
-							pTLayer->m_pTiles[TileIndex].m_Index};
+							pTLayer->m_Tiles[TileIndex].m_Index};
 
 						pTLayer->RecordStateChange(x + OffsetX, y + OffsetY, Previous, Current);
 					}

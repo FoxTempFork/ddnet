@@ -2,6 +2,8 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "render_map.h"
 
+#include "tile_grid.h"
+
 #include <base/str.h>
 
 #include <engine/graphics.h>
@@ -572,7 +574,8 @@ void CRenderMap::RenderTile(int x, int y, unsigned char Index, float Scale, Colo
 	Graphics()->MapScreen(ScreenRect);
 }
 
-void CRenderMap::RenderTilemap(const CTile *pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags)
+template<typename T>
+void CRenderMap::RenderTiles(const T &pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags)
 {
 	// only game tile layers use TILEFLAG_OPAQUE, physics layers do not and are therefore always rendered
 	const bool IgnoreOpaque = !(RenderFlags & (LAYERRENDERFLAG_OPAQUE | LAYERRENDERFLAG_TRANSPARENT));
@@ -586,7 +589,17 @@ void CRenderMap::RenderTilemap(const CTile *pTiles, int w, int h, float Scale, C
 	};
 	auto SetTileColor = [](const CTile &Tile, ColorRGBA LayerColor) {};
 	auto AdvanceX = [](const CTile &Tile, int &x) { x += Tile.m_Skip; };
-	RenderTilemapImpl<CTile>(pTiles, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, (RenderFlags & TILERENDERFLAG_EXTEND) != 0);
+	RenderTilemapImpl(pTiles, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, (RenderFlags & TILERENDERFLAG_EXTEND) != 0);
+}
+
+void CRenderMap::RenderTilemap(const CTile *pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags)
+{
+	RenderTiles(pTiles, w, h, Scale, Color, RenderFlags);
+}
+
+void CRenderMap::RenderTilemap(const CTileGrid &Tiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags)
+{
+	RenderTiles(Tiles, w, h, Scale, Color, RenderFlags);
 }
 
 void CRenderMap::RenderTeleOverlay(const CTeleTile *pTele, int w, int h, float Scale, int OverlayRenderFlag, float Alpha)
@@ -727,7 +740,7 @@ void CRenderMap::RenderTelemap(const CTeleTile *pTele, int w, int h, float Scale
 	};
 	auto SetTileColor = [](const CTeleTile &Tile, ColorRGBA LayerColor) {};
 	auto AdvanceX = [](const CTeleTile &Tile, int &x) {};
-	RenderTilemapImpl<CTeleTile>(pTele, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
+	RenderTilemapImpl(pTele, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
 }
 
 void CRenderMap::RenderSwitchmap(const CSwitchTile *pSwitchTile, int w, int h, float Scale, ColorRGBA Color, bool ExtendTiles)
@@ -743,7 +756,7 @@ void CRenderMap::RenderSwitchmap(const CSwitchTile *pSwitchTile, int w, int h, f
 	};
 	auto SetTileColor = [](const CSwitchTile &Tile, ColorRGBA LayerColor) {};
 	auto AdvanceX = [](const CSwitchTile &Tile, int &x) {};
-	RenderTilemapImpl<CSwitchTile>(pSwitchTile, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
+	RenderTilemapImpl(pSwitchTile, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
 }
 
 void CRenderMap::RenderTunemap(const CTuneTile *pTune, int w, int h, float Scale, ColorRGBA Color, bool ExtendTiles, CTuneColorMapper *pTuneColorMapper)
@@ -764,11 +777,11 @@ void CRenderMap::RenderTunemap(const CTuneTile *pTune, int w, int h, float Scale
 		}
 	};
 	auto AdvanceX = [](const CTuneTile &Tile, int &x) {};
-	RenderTilemapImpl<CTuneTile>(pTune, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
+	RenderTilemapImpl(pTune, w, h, Scale, Color, FetchTile, SetTileColor, AdvanceX, ExtendTiles);
 }
 
 template<typename T, typename FFetchTile, typename FSetTileColor, typename FAdvanceX>
-void CRenderMap::RenderTilemapImpl(const T *pTiles, int w, int h, float Scale, ColorRGBA Color, const FFetchTile &FetchTile, const FSetTileColor &SetTileColor, const FAdvanceX &AdvanceX, bool ExtendTiles)
+void CRenderMap::RenderTilemapImpl(const T &pTiles, int w, int h, float Scale, ColorRGBA Color, const FFetchTile &FetchTile, const FSetTileColor &SetTileColor, const FAdvanceX &AdvanceX, bool ExtendTiles)
 {
 	CScreenRect ScreenRect = Graphics()->GetScreen();
 
@@ -821,10 +834,11 @@ void CRenderMap::RenderTilemapImpl(const T *pTiles, int w, int h, float Scale, C
 
 			int c = mx + my * w;
 
-			auto [Index, Flags] = FetchTile(pTiles[c]);
+			const auto &Tile = pTiles[c];
+			auto [Index, Flags] = FetchTile(Tile);
 			if(Index)
 			{
-				SetTileColor(pTiles[c], Color);
+				SetTileColor(Tile, Color);
 
 				int tx = Index % 16;
 				int ty = Index / 16;
@@ -897,7 +911,7 @@ void CRenderMap::RenderTilemapImpl(const T *pTiles, int w, int h, float Scale, C
 					Graphics()->QuadsDrawTL(&QuadItem, 1);
 				}
 			}
-			AdvanceX(pTiles[c], x);
+			AdvanceX(Tile, x);
 		}
 	}
 

@@ -113,9 +113,9 @@ void CLayerSwitch::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSwitchTile[TgtIndex].m_Type,
 				m_pSwitchTile[TgtIndex].m_Flags,
 				m_pSwitchTile[TgtIndex].m_Delay,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidSwitchTile(pSwitchLayer->m_pTiles[SrcIndex].m_Index)) && pSwitchLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidSwitchTile(pSwitchLayer->m_Tiles[SrcIndex].m_Index)) && pSwitchLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 			{
 				if(Editor()->m_SwitchNumber != pSwitchLayer->m_SwitchNumber || Editor()->m_SwitchDelay != pSwitchLayer->m_SwitchDelay)
 				{
@@ -133,20 +133,20 @@ void CLayerSwitch::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 					m_pSwitchTile[TgtIndex].m_Delay = Editor()->m_SwitchDelay;
 				}
 
-				m_pSwitchTile[TgtIndex].m_Type = pSwitchLayer->m_pTiles[SrcIndex].m_Index;
-				m_pSwitchTile[TgtIndex].m_Flags = pSwitchLayer->m_pTiles[SrcIndex].m_Flags;
-				m_pTiles[TgtIndex].m_Index = pSwitchLayer->m_pTiles[SrcIndex].m_Index;
-				m_pTiles[TgtIndex].m_Flags = pSwitchLayer->m_pTiles[SrcIndex].m_Flags;
+				m_pSwitchTile[TgtIndex].m_Type = pSwitchLayer->m_Tiles[SrcIndex].m_Index;
+				m_pSwitchTile[TgtIndex].m_Flags = pSwitchLayer->m_Tiles[SrcIndex].m_Flags;
+				m_Tiles[TgtIndex].m_Index = pSwitchLayer->m_Tiles[SrcIndex].m_Index;
+				m_Tiles[TgtIndex].m_Flags = pSwitchLayer->m_Tiles[SrcIndex].m_Flags;
 
-				if(!IsSwitchTileFlagsUsed(pSwitchLayer->m_pTiles[SrcIndex].m_Index))
+				if(!IsSwitchTileFlagsUsed(pSwitchLayer->m_Tiles[SrcIndex].m_Index))
 				{
 					m_pSwitchTile[TgtIndex].m_Flags = 0;
 				}
-				if(!IsSwitchTileNumberUsed(pSwitchLayer->m_pTiles[SrcIndex].m_Index))
+				if(!IsSwitchTileNumberUsed(pSwitchLayer->m_Tiles[SrcIndex].m_Index))
 				{
 					m_pSwitchTile[TgtIndex].m_Number = 0;
 				}
-				if(!IsSwitchTileDelayUsed(pSwitchLayer->m_pTiles[SrcIndex].m_Index))
+				if(!IsSwitchTileDelayUsed(pSwitchLayer->m_Tiles[SrcIndex].m_Index))
 				{
 					m_pSwitchTile[TgtIndex].m_Delay = 0;
 				}
@@ -157,9 +157,9 @@ void CLayerSwitch::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSwitchTile[TgtIndex].m_Type = 0;
 				m_pSwitchTile[TgtIndex].m_Flags = 0;
 				m_pSwitchTile[TgtIndex].m_Delay = 0;
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 
-				if(pSwitchLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+				if(pSwitchLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 					ShowPreventUnusedTilesWarning();
 			}
 
@@ -168,7 +168,7 @@ void CLayerSwitch::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSwitchTile[TgtIndex].m_Type,
 				m_pSwitchTile[TgtIndex].m_Flags,
 				m_pSwitchTile[TgtIndex].m_Delay,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}
@@ -212,9 +212,9 @@ void CLayerSwitch::BrushRotate(float Amount)
 		CSwitchTile *pTempData1 = new CSwitchTile[m_Width * m_Height];
 		CTile *pTempData2 = new CTile[m_Width * m_Height];
 		mem_copy(pTempData1, m_pSwitchTile, (size_t)m_Width * m_Height * sizeof(CSwitchTile));
-		mem_copy(pTempData2, m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+		mem_copy(pTempData2, m_Tiles.Data(), (size_t)m_Width * m_Height * sizeof(CTile));
 		CSwitchTile *pDst1 = m_pSwitchTile;
-		CTile *pDst2 = m_pTiles;
+		CTile *pDst2 = m_Tiles.Data();
 		for(int x = 0; x < m_Width; ++x)
 			for(int y = m_Height - 1; y >= 0; --y, ++pDst1, ++pDst2)
 			{
@@ -277,11 +277,11 @@ void CLayerSwitch::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				m_pSwitchTile[TgtIndex].m_Type,
 				m_pSwitchTile[TgtIndex].m_Flags,
 				m_pSwitchTile[TgtIndex].m_Delay,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidSwitchTile((pLt->m_pTiles[SrcIndex]).m_Index)))
+			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidSwitchTile((pLt->m_Tiles[SrcIndex]).m_Index)))
 			{
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 				m_pSwitchTile[TgtIndex].m_Type = 0;
 				m_pSwitchTile[TgtIndex].m_Number = 0;
 				m_pSwitchTile[TgtIndex].m_Delay = 0;
@@ -291,9 +291,9 @@ void CLayerSwitch::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			}
 			else
 			{
-				m_pTiles[TgtIndex] = pLt->m_pTiles[SrcIndex];
-				m_pSwitchTile[TgtIndex].m_Type = m_pTiles[TgtIndex].m_Index;
-				if(pLt->m_HasSwitch && m_pTiles[TgtIndex].m_Index > 0)
+				m_Tiles[TgtIndex] = pLt->m_Tiles[SrcIndex];
+				m_pSwitchTile[TgtIndex].m_Type = m_Tiles[TgtIndex].m_Index;
+				if(pLt->m_HasSwitch && m_Tiles[TgtIndex].m_Index > 0)
 				{
 					if(!IsSwitchTileNumberUsed(m_pSwitchTile[TgtIndex].m_Type))
 						m_pSwitchTile[TgtIndex].m_Number = 0;
@@ -316,7 +316,7 @@ void CLayerSwitch::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					m_pTiles[TgtIndex].m_Index = 0;
+					m_Tiles[TgtIndex].m_Index = 0;
 					m_pSwitchTile[TgtIndex].m_Type = 0;
 					m_pSwitchTile[TgtIndex].m_Number = 0;
 					m_pSwitchTile[TgtIndex].m_Delay = 0;
@@ -328,7 +328,7 @@ void CLayerSwitch::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				m_pSwitchTile[TgtIndex].m_Type,
 				m_pSwitchTile[TgtIndex].m_Flags,
 				m_pSwitchTile[TgtIndex].m_Delay,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}

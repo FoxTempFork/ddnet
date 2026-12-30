@@ -112,33 +112,33 @@ void CLayerSpeedup::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSpeedupTile[TgtIndex].m_Angle,
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed,
 				m_pSpeedupTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidSpeedupTile(pSpeedupLayer->m_pTiles[SrcIndex].m_Index)) && pSpeedupLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidSpeedupTile(pSpeedupLayer->m_Tiles[SrcIndex].m_Index)) && pSpeedupLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 			{
 				if(Editor()->m_SpeedupAngle != pSpeedupLayer->m_SpeedupAngle || Editor()->m_SpeedupForce != pSpeedupLayer->m_SpeedupForce || Editor()->m_SpeedupMaxSpeed != pSpeedupLayer->m_SpeedupMaxSpeed)
 				{
 					m_pSpeedupTile[TgtIndex].m_Force = Editor()->m_SpeedupForce;
 					m_pSpeedupTile[TgtIndex].m_MaxSpeed = Editor()->m_SpeedupMaxSpeed;
 					m_pSpeedupTile[TgtIndex].m_Angle = Editor()->m_SpeedupAngle;
-					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
-					m_pTiles[TgtIndex].m_Index = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
+					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
+					m_Tiles[TgtIndex].m_Index = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
 				}
 				else if(pSpeedupLayer->m_pSpeedupTile[SrcIndex].m_Force)
 				{
 					m_pSpeedupTile[TgtIndex].m_Force = pSpeedupLayer->m_pSpeedupTile[SrcIndex].m_Force;
 					m_pSpeedupTile[TgtIndex].m_Angle = pSpeedupLayer->m_pSpeedupTile[SrcIndex].m_Angle;
 					m_pSpeedupTile[TgtIndex].m_MaxSpeed = pSpeedupLayer->m_pSpeedupTile[SrcIndex].m_MaxSpeed;
-					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
-					m_pTiles[TgtIndex].m_Index = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
+					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
+					m_Tiles[TgtIndex].m_Index = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
 				}
 				else if(Editor()->m_SpeedupForce)
 				{
 					m_pSpeedupTile[TgtIndex].m_Force = Editor()->m_SpeedupForce;
 					m_pSpeedupTile[TgtIndex].m_MaxSpeed = Editor()->m_SpeedupMaxSpeed;
 					m_pSpeedupTile[TgtIndex].m_Angle = Editor()->m_SpeedupAngle;
-					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
-					m_pTiles[TgtIndex].m_Index = pSpeedupLayer->m_pTiles[SrcIndex].m_Index;
+					m_pSpeedupTile[TgtIndex].m_Type = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
+					m_Tiles[TgtIndex].m_Index = pSpeedupLayer->m_Tiles[SrcIndex].m_Index;
 				}
 				else
 				{
@@ -146,7 +146,7 @@ void CLayerSpeedup::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 					m_pSpeedupTile[TgtIndex].m_MaxSpeed = 0;
 					m_pSpeedupTile[TgtIndex].m_Angle = 0;
 					m_pSpeedupTile[TgtIndex].m_Type = 0;
-					m_pTiles[TgtIndex].m_Index = 0;
+					m_Tiles[TgtIndex].m_Index = 0;
 				}
 			}
 			else
@@ -155,9 +155,9 @@ void CLayerSpeedup::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed = 0;
 				m_pSpeedupTile[TgtIndex].m_Angle = 0;
 				m_pSpeedupTile[TgtIndex].m_Type = 0;
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 
-				if(pSpeedupLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+				if(pSpeedupLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 					ShowPreventUnusedTilesWarning();
 			}
 
@@ -166,7 +166,7 @@ void CLayerSpeedup::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 				m_pSpeedupTile[TgtIndex].m_Angle,
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed,
 				m_pSpeedupTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}
@@ -232,9 +232,9 @@ void CLayerSpeedup::BrushRotate(float Amount)
 		CSpeedupTile *pTempData1 = new CSpeedupTile[m_Width * m_Height];
 		CTile *pTempData2 = new CTile[m_Width * m_Height];
 		mem_copy(pTempData1, m_pSpeedupTile, (size_t)m_Width * m_Height * sizeof(CSpeedupTile));
-		mem_copy(pTempData2, m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+		mem_copy(pTempData2, m_Tiles.Data(), (size_t)m_Width * m_Height * sizeof(CTile));
 		CSpeedupTile *pDst1 = m_pSpeedupTile;
-		CTile *pDst2 = m_pTiles;
+		CTile *pDst2 = m_Tiles.Data();
 		for(int x = 0; x < m_Width; ++x)
 			for(int y = m_Height - 1; y >= 0; --y, ++pDst1, ++pDst2)
 			{
@@ -292,11 +292,11 @@ void CLayerSpeedup::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				m_pSpeedupTile[TgtIndex].m_Angle,
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed,
 				m_pSpeedupTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidSpeedupTile((pLt->m_pTiles[SrcIndex]).m_Index))) // no speed up tile chosen: reset
+			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidSpeedupTile((pLt->m_Tiles[SrcIndex]).m_Index))) // no speed up tile chosen: reset
 			{
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 				m_pSpeedupTile[TgtIndex].m_Force = 0;
 				m_pSpeedupTile[TgtIndex].m_Angle = 0;
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed = 0;
@@ -307,10 +307,10 @@ void CLayerSpeedup::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			}
 			else
 			{
-				m_pTiles[TgtIndex] = pLt->m_pTiles[SrcIndex];
-				if(pLt->m_HasSpeedup && m_pTiles[TgtIndex].m_Index > 0)
+				m_Tiles[TgtIndex] = pLt->m_Tiles[SrcIndex];
+				if(pLt->m_HasSpeedup && m_Tiles[TgtIndex].m_Index > 0)
 				{
-					m_pSpeedupTile[TgtIndex].m_Type = m_pTiles[TgtIndex].m_Index;
+					m_pSpeedupTile[TgtIndex].m_Type = m_Tiles[TgtIndex].m_Index;
 
 					if((pLt->m_pSpeedupTile[SrcIndex].m_Force == 0 && Editor()->m_SpeedupForce) || Editor()->m_SpeedupForce != pLt->m_SpeedupForce)
 						m_pSpeedupTile[TgtIndex].m_Force = Editor()->m_SpeedupForce;
@@ -329,7 +329,7 @@ void CLayerSpeedup::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					m_pTiles[TgtIndex].m_Index = 0;
+					m_Tiles[TgtIndex].m_Index = 0;
 					m_pSpeedupTile[TgtIndex].m_Force = 0;
 					m_pSpeedupTile[TgtIndex].m_Angle = 0;
 					m_pSpeedupTile[TgtIndex].m_MaxSpeed = 0;
@@ -342,7 +342,7 @@ void CLayerSpeedup::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				m_pSpeedupTile[TgtIndex].m_Angle,
 				m_pSpeedupTile[TgtIndex].m_MaxSpeed,
 				m_pSpeedupTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}

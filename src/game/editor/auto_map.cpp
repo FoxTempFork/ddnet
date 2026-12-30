@@ -421,16 +421,16 @@ void CAutomapper::ProceedLocalized(CLayerTiles *pLayer, const CLayerTiles *pGame
 	{
 		for(int x = UpdateFromX; x < UpdateToX; x++)
 		{
-			const CTile *pInLayer = &pLayer->m_pTiles[y * pLayer->m_Width + x];
-			CTile *pOutLayer = &pUpdateLayer->m_pTiles[(y - UpdateFromY) * pUpdateLayer->m_Width + x - UpdateFromX];
+			const CTile *pInLayer = &pLayer->m_Tiles.At(y * pLayer->m_Width + x);
+			CTile *pOutLayer = &pUpdateLayer->m_Tiles[(y - UpdateFromY) * pUpdateLayer->m_Width + x - UpdateFromX];
 			pOutLayer->m_Index = pInLayer->m_Index;
 			pOutLayer->m_Flags = pInLayer->m_Flags;
 
 			if(x >= pGameLayer->m_Width || y >= pGameLayer->m_Height)
 				continue;
 
-			const CTile *pInGame = &pGameLayer->m_pTiles[y * pGameLayer->m_Width + x];
-			CTile *pOutGame = &pUpdateGame->m_pTiles[(y - UpdateFromY) * pUpdateGame->m_Width + x - UpdateFromX];
+			const CTile *pInGame = &pGameLayer->m_Tiles.At(y * pGameLayer->m_Width + x);
+			CTile *pOutGame = &pUpdateGame->m_Tiles[(y - UpdateFromY) * pUpdateGame->m_Width + x - UpdateFromX];
 			pOutGame->m_Index = pInGame->m_Index;
 			pOutGame->m_Flags = pInGame->m_Flags;
 		}
@@ -442,8 +442,8 @@ void CAutomapper::ProceedLocalized(CLayerTiles *pLayer, const CLayerTiles *pGame
 	{
 		for(int x = CommitFromX; x < CommitToX; x++)
 		{
-			const CTile *pInLayer = &pUpdateLayer->m_pTiles[(y - UpdateFromY) * pUpdateLayer->m_Width + x - UpdateFromX];
-			CTile *pOutLayer = &pLayer->m_pTiles[y * pLayer->m_Width + x];
+			const CTile *pInLayer = &pUpdateLayer->m_Tiles.At((y - UpdateFromY) * pUpdateLayer->m_Width + x - UpdateFromX);
+			CTile *pOutLayer = &pLayer->m_Tiles[y * pLayer->m_Width + x];
 			const CTile PreviousLayer = *pOutLayer;
 			pOutLayer->m_Index = pInLayer->m_Index;
 			pOutLayer->m_Flags = pInLayer->m_Flags;
@@ -461,8 +461,8 @@ void CAutomapper::AutoMap(CLayerTiles *pLayer, const CLayerTiles *pReadLayer, co
 	{
 		for(int x = 0; x < LayerWidth; x++)
 		{
-			CTile *pTile = &(pLayer->m_pTiles[y * LayerWidth + x]);
-			const CTile *pReadTile = &(pReadLayer->m_pTiles[y * LayerWidth + x]);
+			CTile *pTile = &(pLayer->m_Tiles[y * LayerWidth + x]);
+			const CTile *pReadTile = &(pReadLayer->m_Tiles[y * LayerWidth + x]);
 			pLayer->Map()->OnModify();
 
 			for(size_t i = 0; i < pRun->m_vIndexRules.size(); ++i)
@@ -496,8 +496,8 @@ void CAutomapper::AutoMap(CLayerTiles *pLayer, const CLayerTiles *pReadLayer, co
 					if(CheckX >= 0 && CheckX < LayerWidth && CheckY >= 0 && CheckY < LayerHeight)
 					{
 						int CheckTile = CheckY * LayerWidth + CheckX;
-						CheckIndex = pReadLayer->m_pTiles[CheckTile].m_Index;
-						CheckFlags = pReadLayer->m_pTiles[CheckTile].m_Flags & (TILEFLAG_ROTATE | TILEFLAG_XFLIP | TILEFLAG_YFLIP);
+						CheckIndex = pReadLayer->m_Tiles[CheckTile].m_Index;
+						CheckFlags = pReadLayer->m_Tiles[CheckTile].m_Flags & (TILEFLAG_ROTATE | TILEFLAG_XFLIP | TILEFLAG_YFLIP);
 					}
 					else
 					{
@@ -588,8 +588,8 @@ void CAutomapper::Proceed(CLayerTiles *pLayer, const CLayerTiles *pGameLayer, in
 			{
 				for(int x = 0; x < LoopWidth; x++)
 				{
-					const CTile *pIn = &pBuffer->m_pTiles[y * pBuffer->m_Width + x];
-					CTile *pOut = &pCopiedLayer->m_pTiles[y * LayerWidth + x];
+					const CTile *pIn = &pBuffer->m_Tiles.At(y * pBuffer->m_Width + x);
+					CTile *pOut = &pCopiedLayer->m_Tiles[y * LayerWidth + x];
 					if(h == 0 && ReferenceId >= 1 && pIn->m_Index != s_aTileIndex[ReferenceId - 1])
 						pOut->m_Index = 0;
 					else
