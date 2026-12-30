@@ -1232,6 +1232,15 @@ int CDataFileWriter::AddDataZeroed(size_t Size)
 	return m_vDatas.size() - 1;
 }
 
+int CDataFileWriter::AddDataDeferred(size_t Size, FDataSource Source)
+{
+	if(!Source || Size == 0 || Size > (size_t)std::numeric_limits<int>::max() || m_vDatas.size() >= (size_t)std::numeric_limits<int>::max())
+		return -1;
+	const int Index = AddDataZeroed(Size);
+	m_vDatas.back().m_Source = std::move(Source);
+	return Index;
+}
+
 int CDataFileWriter::AddDataSwapped(size_t Size, const void *pData)
 {
 	dbg_assert(Size > 0 && pData != nullptr, "Data missing");
@@ -1292,7 +1301,8 @@ static int CompressionLevelToZlib(CDataFileWriter::ECompressionLevel Compression
 
 bool CDataFileWriter::CDataInfo::Compress(const void *pData)
 {
-	unsigned long CompressedSize = compressBound(m_UncompressedSize);
+	const unsigned long Capacity = compressBound(m_UncompressedSize);
+	unsigned long CompressedSize = Capacity;
 	void *pCompressed = malloc(CompressedSize);
 	if(!pCompressed)
 		return false;
@@ -1301,6 +1311,13 @@ bool CDataFileWriter::CDataInfo::Compress(const void *pData)
 	{
 		free(pCompressed);
 		return false;
+	}
+	// Finish retains every output until the data offsets are written.
+	// Shrinking is optional. A failed realloc leaves the original valid.
+	if(CompressedSize < Capacity && (m_UncompressedSize >= 65536 || !m_pUncompressedData))
+	{
+		if(void *pSmaller = realloc(pCompressed, CompressedSize))
+			pCompressed = pSmaller;
 	}
 	m_pCompressedData = pCompressed;
 	m_CompressedSize = CompressedSize;
@@ -1318,14 +1335,17 @@ bool CDataFileWriter::AddDataImmediate(size_t Size, const void *pData)
 	if(!Info.Compress(pData))
 		return false;
 
-	// Only keep the compressed bytes while the remaining blocks are read.
-	if(void *pSmaller = realloc(Info.m_pCompressedData, Info.m_CompressedSize))
-		Info.m_pCompressedData = pSmaller;
 	m_vDatas.emplace_back(Info);
 	return true;
 }
 
 void CDataFileWriter::Finish()
+{
+	const bool Success = TryFinish();
+	dbg_assert(Success, "datafile compression failed");
+}
+
+bool CDataFileWriter::TryFinish()
 {
 	dbg_assert((bool)m_File, "File not open");
 
@@ -1336,17 +1356,27 @@ void CDataFileWriter::Finish()
 		if(DataInfo.m_pCompressedData != nullptr)
 			continue;
 
-		// A block without either buffer represents zeros. Only one such
-		// block needs an input buffer at a time, even for large maps.
-		if(DataInfo.m_pUncompressedData == nullptr)
+		// Hold only this block while compressing it. Destroy the producer
+		// here as well, so old snapshots do not accumulate until the write.
+		std::shared_ptr<const void> pSnapshot;
+		if(DataInfo.m_Source)
 		{
-			DataInfo.m_pUncompressedData = calloc(DataInfo.m_UncompressedSize, 1);
-			dbg_assert(DataInfo.m_pUncompressedData != nullptr, "Failed to allocate zero block");
+			pSnapshot = DataInfo.m_Source();
+			DataInfo.m_Source = nullptr;
 		}
-		const bool Success = DataInfo.Compress(DataInfo.m_pUncompressedData);
+		else if(!DataInfo.m_pUncompressedData)
+			DataInfo.m_pUncompressedData = calloc(DataInfo.m_UncompressedSize, 1);
+
+		const void *pData = pSnapshot ? pSnapshot.get() : DataInfo.m_pUncompressedData;
+		const bool Success = pData && DataInfo.Compress(pData);
 		free(DataInfo.m_pUncompressedData);
 		DataInfo.m_pUncompressedData = nullptr;
-		dbg_assert(Success, "datafile zlib compression failed");
+		if(!Success)
+		{
+			io_close(m_File);
+			m_File = nullptr;
+			return false;
+		}
 	}
 
 	// Calculate total size of items
@@ -1472,4 +1502,5 @@ void CDataFileWriter::Finish()
 
 	io_close(m_File);
 	m_File = nullptr;
+	return true;
 }

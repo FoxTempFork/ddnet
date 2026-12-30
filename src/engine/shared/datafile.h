@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -89,6 +90,11 @@ public:
 		COMPRESSION_BEST,
 	};
 
+	// A deferred source owns an immutable snapshot and may run on a worker.
+	// Return at least Size readable bytes, or an empty pointer on failure.
+	// The writer calls it at most once and releases the result after compression.
+	using FDataSource = std::function<std::shared_ptr<const void>()>;
+
 private:
 	class CDataInfo
 	{
@@ -98,6 +104,7 @@ private:
 		void *m_pCompressedData;
 		int m_CompressedSize;
 		ECompressionLevel m_CompressionLevel;
+		FDataSource m_Source;
 
 		[[nodiscard]] bool Compress(const void *pData);
 	};
@@ -157,9 +164,15 @@ public:
 	[[nodiscard]] bool AddDataImmediate(size_t Size, const void *pData);
 	// Store a zero-filled block without materializing it until Finish.
 	int AddDataZeroed(size_t Size);
+	// Queue a block without reading it until TryFinish. Returns the data index.
+	int AddDataDeferred(size_t Size, FDataSource Source);
 	int AddDataSwapped(size_t Size, const void *pData);
 	int AddDataString(const char *pStr);
 	int AddDataStringArray(const std::vector<const char *> &vpStrings);
+	// Compress the queued blocks, write the file and close it even on failure.
+	// False means a source or compression failed. Discard the output in that
+	// case. Like Finish, this does not report filesystem write or close errors.
+	[[nodiscard]] bool TryFinish();
 	void Finish();
 };
 

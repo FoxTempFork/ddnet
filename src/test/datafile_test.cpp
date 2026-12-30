@@ -174,3 +174,32 @@ TEST(Datafile, ZeroedBlocks)
 	if(!HasFailure())
 		pStorage->RemoveFile(Info.m_aFilename, IStorage::TYPE_SAVE);
 }
+
+TEST(Datafile, DeferredData)
+{
+	auto pStorage = CreateLocalStorage();
+	CTestInfo Info;
+	CDataFileWriter Writer;
+	auto pValue = std::make_shared<int>(123);
+	std::weak_ptr<int> Lifetime = pValue;
+	EXPECT_EQ(Writer.AddDataDeferred(0, [pValue] { return pValue; }), -1);
+	EXPECT_EQ(Writer.AddDataDeferred(sizeof(int), [pValue] { return pValue; }), 0);
+	pValue.reset();
+	ASSERT_FALSE(Lifetime.expired());
+	CDataFileWriter Job(std::move(Writer));
+	ASSERT_TRUE(Job.Open(pStorage.get(), Info.m_aFilename));
+	ASSERT_TRUE(Job.TryFinish());
+	EXPECT_TRUE(Lifetime.expired());
+
+	CDataFileReader Reader;
+	ASSERT_TRUE(Reader.Open(pStorage.get(), Info.m_aFilename, IStorage::TYPE_ALL));
+	ASSERT_NE(Reader.GetData(0), nullptr);
+	EXPECT_EQ(*static_cast<const int *>(Reader.GetData(0)), 123);
+	Reader.Close();
+
+	CDataFileWriter Failed;
+	ASSERT_TRUE(Failed.Open(pStorage.get(), Info.m_aFilename));
+	EXPECT_EQ(Failed.AddDataDeferred(1, [] { return std::shared_ptr<const void>(); }), 0);
+	EXPECT_FALSE(Failed.TryFinish());
+	pStorage->RemoveFile(Info.m_aFilename, IStorage::TYPE_SAVE);
+}
