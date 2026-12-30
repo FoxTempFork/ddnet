@@ -8,9 +8,18 @@
 #include <game/editor/auto_map.h>
 #include <game/editor/map_object.h>
 
+#include <memory>
+
 class CEditorImage : public CImageInfo, public CMapObject
 {
+	// Embedded pixels are immutable until the entire image is replaced.
+	// Only the bytes, never the editor or its texture, may outlive a tab.
+	std::shared_ptr<uint8_t[]> m_pEmbeddedPixels;
+
 public:
+	void CopyEmbeddedPixels(const void *pData);
+	std::shared_ptr<const void> EmbeddedPixels() const { return m_pEmbeddedPixels; }
+
 	explicit CEditorImage(CEditorMap *pMap);
 	~CEditorImage() override;
 	void OnAttach(CEditorMap *pMap) override;

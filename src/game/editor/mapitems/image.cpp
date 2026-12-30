@@ -1,5 +1,8 @@
 #include "image.h"
 
+#include <base/dbg.h>
+#include <base/mem.h>
+
 #include <game/mapitems.h>
 
 CEditorImage::CEditorImage(CEditorMap *pMap) :
@@ -50,10 +53,24 @@ void CEditorImage::AnalyseTileFlags()
 	}
 }
 
+void CEditorImage::CopyEmbeddedPixels(const void *pData)
+{
+	dbg_assert(!m_pData, "Image already loaded");
+	m_pEmbeddedPixels.reset(new uint8_t[DataSize()]);
+	mem_copy(m_pEmbeddedPixels.get(), pData, DataSize());
+	// CImageInfo is a non-owning view in this case.
+	m_pData = m_pEmbeddedPixels.get();
+}
+
 void CEditorImage::Free()
 {
 	Graphics()->UnloadTexture(&m_Texture);
 	m_Automapper.Unload();
+	if(m_pEmbeddedPixels)
+	{
+		m_pData = nullptr;
+		m_pEmbeddedPixels.reset();
+	}
 	CImageInfo::Free();
 }
 

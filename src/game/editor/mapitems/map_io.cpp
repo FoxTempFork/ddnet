@@ -40,7 +40,13 @@ public:
 
 void CDataFileWriterFinishJob::Run()
 {
-	m_Writer.Finish();
+	if(!m_Writer.TryFinish())
+	{
+		m_pStorage->RemoveFile(m_aTempFilename, IStorage::TYPE_SAVE);
+		str_format(m_aErrorMessage, sizeof(m_aErrorMessage), "Saving failed: Could not compress map '%s'.", m_aRealFilename);
+		log_error("editor/save", "%s", m_aErrorMessage);
+		return;
+	}
 
 	if(!m_pStorage->RenameFile(m_aTempFilename, m_aRealFilename, IStorage::TYPE_SAVE))
 	{
@@ -132,7 +138,10 @@ bool CEditorMap::Save(const char *pFilename, const FErrorHandler &ErrorHandler)
 		else
 		{
 			dbg_assert(pImg->m_Format == CImageInfo::FORMAT_RGBA, "Embedded images must be in RGBA format");
-			Item.m_ImageData = Writer.AddData(pImg->DataSize(), pImg->m_pData);
+			if(auto pPixels = pImg->EmbeddedPixels())
+				Item.m_ImageData = Writer.AddDataDeferred(pImg->DataSize(), [pPixels] { return pPixels; });
+			else
+				Item.m_ImageData = Writer.AddData(pImg->DataSize(), pImg->m_pData);
 		}
 		Writer.AddItem(MAPITEMTYPE_IMAGE, i, sizeof(Item), &Item);
 	}
@@ -220,14 +229,21 @@ bool CEditorMap::Save(const char *pFilename, const FErrorHandler &ErrorHandler)
 					else if(pLayerTiles->m_HasSpeedup)
 						Item.m_Speedup = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CSpeedupTile), std::static_pointer_cast<CLayerSpeedup>(pLayerTiles)->m_pSpeedupTile);
 					else if(pLayerTiles->m_HasFront)
-						Item.m_Front = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CTile), pLayerTiles->m_pTiles);
+						Item.m_Front = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CTile), pLayerTiles->m_Tiles.Data());
 					else if(pLayerTiles->m_HasSwitch)
 						Item.m_Switch = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CSwitchTile), std::static_pointer_cast<CLayerSwitch>(pLayerTiles)->m_pSwitchTile);
 					else if(pLayerTiles->m_HasTune)
 						Item.m_Tune = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CTuneTile), std::static_pointer_cast<CLayerTune>(pLayerTiles)->m_pTuneTile);
 				}
+				else if(pLayerTiles->m_Tiles.IsSparse())
+				{
+					// Copy the block directory. Edits detach only touched blocks.
+					Item.m_Data = Writer.AddDataDeferred((size_t)Item.m_Width * Item.m_Height * sizeof(CTile), [Tiles = pLayerTiles->m_Tiles] {
+						return Tiles.SnapshotData();
+					});
+				}
 				else
-					Item.m_Data = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CTile), pLayerTiles->m_pTiles);
+					Item.m_Data = Writer.AddData((size_t)pLayerTiles->m_Width * pLayerTiles->m_Height * sizeof(CTile), pLayerTiles->m_Tiles.Data());
 
 				// save layer name
 				StrToInts(Item.m_aName, std::size(Item.m_aName), pLayerTiles->m_aName);
@@ -545,10 +561,7 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 				}
 				else
 				{
-					pImg->Allocate();
-
-					// copy image data
-					mem_copy(pImg->m_pData, pData, pImg->DataSize());
+					pImg->CopyEmbeddedPixels(pData);
 					int TextureLoadFlag = m_pEditor->Graphics()->TextureLoadFlags();
 					if(pImg->m_Width % 16 != 0 || pImg->m_Height % 16 != 0)
 						TextureLoadFlag = 0;
@@ -729,9 +742,9 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 							for(int i = 0; i < pTiles->m_Width * pTiles->m_Height; i++)
 							{
 								if(IsValidTeleTile(pLayerTeleTiles[i].m_Type))
-									pTiles->m_pTiles[i].m_Index = pLayerTeleTiles[i].m_Type;
+									pTiles->m_Tiles[i].m_Index = pLayerTeleTiles[i].m_Type;
 								else
-									pTiles->m_pTiles[i].m_Index = 0;
+									pTiles->m_Tiles[i].m_Index = 0;
 							}
 						}
 						pMap->UnloadData(pTilemapItem->m_Tele);
@@ -746,9 +759,9 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 							for(int i = 0; i < pTiles->m_Width * pTiles->m_Height; i++)
 							{
 								if(IsValidSpeedupTile(pLayerSpeedupTiles[i].m_Type) && pLayerSpeedupTiles[i].m_Force > 0)
-									pTiles->m_pTiles[i].m_Index = pLayerSpeedupTiles[i].m_Type;
+									pTiles->m_Tiles[i].m_Index = pLayerSpeedupTiles[i].m_Type;
 								else
-									pTiles->m_pTiles[i].m_Index = 0;
+									pTiles->m_Tiles[i].m_Index = 0;
 							}
 						}
 						pMap->UnloadData(pTilemapItem->m_Speedup);
@@ -758,7 +771,7 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 						const void *pData = pMap->GetData(pTilemapItem->m_Front);
 						if(pData != nullptr)
 						{
-							mem_copy(pTiles->m_pTiles, pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
+							mem_copy(pTiles->m_Tiles.Data(), pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
 						}
 						pMap->UnloadData(pTilemapItem->m_Front);
 					}
@@ -775,15 +788,15 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 									continue;
 								else if(pLayerSwitchTiles[i].m_Type >= (ENTITY_ARMOR_1 + ENTITY_OFFSET) && pLayerSwitchTiles[i].m_Type <= (ENTITY_DOOR + ENTITY_OFFSET))
 								{
-									pTiles->m_pTiles[i].m_Index = pLayerSwitchTiles[i].m_Type;
-									pTiles->m_pTiles[i].m_Flags = pLayerSwitchTiles[i].m_Flags;
+									pTiles->m_Tiles[i].m_Index = pLayerSwitchTiles[i].m_Type;
+									pTiles->m_Tiles[i].m_Flags = pLayerSwitchTiles[i].m_Flags;
 									continue;
 								}
 
 								if(IsValidSwitchTile(pLayerSwitchTiles[i].m_Type))
 								{
-									pTiles->m_pTiles[i].m_Index = pLayerSwitchTiles[i].m_Type;
-									pTiles->m_pTiles[i].m_Flags = pLayerSwitchTiles[i].m_Flags;
+									pTiles->m_Tiles[i].m_Index = pLayerSwitchTiles[i].m_Type;
+									pTiles->m_Tiles[i].m_Flags = pLayerSwitchTiles[i].m_Flags;
 								}
 							}
 						}
@@ -799,9 +812,9 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 							for(int i = 0; i < pTiles->m_Width * pTiles->m_Height; i++)
 							{
 								if(IsValidTuneTile(pLayerTuneTiles[i].m_Type))
-									pTiles->m_pTiles[i].m_Index = pLayerTuneTiles[i].m_Type;
+									pTiles->m_Tiles[i].m_Index = pLayerTuneTiles[i].m_Type;
 								else
-									pTiles->m_pTiles[i].m_Index = 0;
+									pTiles->m_Tiles[i].m_Index = 0;
 							}
 						}
 						pMap->UnloadData(pTilemapItem->m_Tune);
@@ -811,7 +824,10 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 						const void *pData = pMap->GetData(pTilemapItem->m_Data);
 						if(pData != nullptr)
 						{
-							mem_copy(pTiles->m_pTiles, pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
+							if(!pTiles->m_HasGame)
+								pTiles->m_Tiles.Load(static_cast<const CTile *>(pData), pTiles->m_Width, pTiles->m_Height);
+							else
+								mem_copy(pTiles->m_Tiles.Data(), pData, (size_t)pTiles->m_Width * pTiles->m_Height * sizeof(CTile));
 						}
 						pMap->UnloadData(pTilemapItem->m_Data);
 					}

@@ -8,6 +8,7 @@
 
 #include <game/editor/editor_trackers.h>
 #include <game/editor/enums.h>
+#include <game/map/tile_grid.h>
 
 #include <map>
 
@@ -110,16 +111,16 @@ protected:
 public:
 	CLayerTiles(CEditorMap *pMap, int w, int h);
 	CLayerTiles(const CLayerTiles &Other);
-	~CLayerTiles() override;
+	~CLayerTiles() override = default;
 
 	[[nodiscard]] virtual CTile GetTile(int x, int y) const;
 	virtual void SetTile(int x, int y, CTile Tile);
-	void SetTileIgnoreHistory(int x, int y, CTile Tile) const;
+	void SetTileIgnoreHistory(int x, int y, CTile Tile);
 
 	virtual void Resize(int NewW, int NewH);
 	virtual void Shift(EShiftDirection Direction);
 
-	void MakePalette() const;
+	void MakePalette();
 	void Render(const CEditorMap *pRenderMap) override;
 
 	int ConvertX(float x) const;
@@ -185,7 +186,7 @@ public:
 	CColor m_Color;
 	int m_ColorEnv;
 	int m_ColorEnvOffset;
-	CTile *m_pTiles;
+	CTileGrid m_Tiles;
 
 	// DDRace
 

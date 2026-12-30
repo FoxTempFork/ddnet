@@ -111,9 +111,9 @@ void CLayerTune::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 			STuneTileStateChange::SData Previous{
 				m_pTuneTile[TgtIndex].m_Number,
 				m_pTuneTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidTuneTile(pTuneLayer->m_pTiles[SrcIndex].m_Index)) && pTuneLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+			if((Editor()->IsAllowPlaceUnusedTiles() || IsValidTuneTile(pTuneLayer->m_Tiles[SrcIndex].m_Index)) && pTuneLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 			{
 				if(Editor()->m_TuningNumber != pTuneLayer->m_TuningNumber)
 				{
@@ -127,12 +127,12 @@ void CLayerTune::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 					{
 						m_pTuneTile[TgtIndex].m_Number = 0;
 						m_pTuneTile[TgtIndex].m_Type = 0;
-						m_pTiles[TgtIndex].m_Index = 0;
+						m_Tiles[TgtIndex].m_Index = 0;
 
 						STuneTileStateChange::SData Current{
 							m_pTuneTile[TgtIndex].m_Number,
 							m_pTuneTile[TgtIndex].m_Type,
-							m_pTiles[TgtIndex].m_Index};
+							m_Tiles[TgtIndex].m_Index};
 
 						RecordStateChange(fx, fy, Previous, Current);
 						continue;
@@ -141,23 +141,23 @@ void CLayerTune::BrushDraw(CLayer *pBrush, vec2 WorldPos)
 						m_pTuneTile[TgtIndex].m_Number = Editor()->m_TuningNumber;
 				}
 
-				m_pTuneTile[TgtIndex].m_Type = pTuneLayer->m_pTiles[SrcIndex].m_Index;
-				m_pTiles[TgtIndex].m_Index = pTuneLayer->m_pTiles[SrcIndex].m_Index;
+				m_pTuneTile[TgtIndex].m_Type = pTuneLayer->m_Tiles[SrcIndex].m_Index;
+				m_Tiles[TgtIndex].m_Index = pTuneLayer->m_Tiles[SrcIndex].m_Index;
 			}
 			else
 			{
 				m_pTuneTile[TgtIndex].m_Number = 0;
 				m_pTuneTile[TgtIndex].m_Type = 0;
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 
-				if(pTuneLayer->m_pTiles[SrcIndex].m_Index != TILE_AIR)
+				if(pTuneLayer->m_Tiles[SrcIndex].m_Index != TILE_AIR)
 					ShowPreventUnusedTilesWarning();
 			}
 
 			STuneTileStateChange::SData Current{
 				m_pTuneTile[TgtIndex].m_Number,
 				m_pTuneTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}
@@ -201,9 +201,9 @@ void CLayerTune::BrushRotate(float Amount)
 		CTuneTile *pTempData1 = new CTuneTile[m_Width * m_Height];
 		CTile *pTempData2 = new CTile[m_Width * m_Height];
 		mem_copy(pTempData1, m_pTuneTile, (size_t)m_Width * m_Height * sizeof(CTuneTile));
-		mem_copy(pTempData2, m_pTiles, (size_t)m_Width * m_Height * sizeof(CTile));
+		mem_copy(pTempData2, m_Tiles.Data(), (size_t)m_Width * m_Height * sizeof(CTile));
 		CTuneTile *pDst1 = m_pTuneTile;
-		CTile *pDst2 = m_pTiles;
+		CTile *pDst2 = m_Tiles.Data();
 		for(int x = 0; x < m_Width; ++x)
 			for(int y = m_Height - 1; y >= 0; --y, ++pDst1, ++pDst2)
 			{
@@ -258,11 +258,11 @@ void CLayerTune::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			STuneTileStateChange::SData Previous{
 				m_pTuneTile[TgtIndex].m_Number,
 				m_pTuneTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
-			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidTuneTile((pLt->m_pTiles[SrcIndex]).m_Index)))
+			if(Empty || (!Editor()->IsAllowPlaceUnusedTiles() && !IsValidTuneTile((pLt->m_Tiles[SrcIndex]).m_Index)))
 			{
-				m_pTiles[TgtIndex].m_Index = 0;
+				m_Tiles[TgtIndex].m_Index = 0;
 				m_pTuneTile[TgtIndex].m_Type = 0;
 				m_pTuneTile[TgtIndex].m_Number = 0;
 
@@ -271,10 +271,10 @@ void CLayerTune::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			}
 			else
 			{
-				m_pTiles[TgtIndex] = pLt->m_pTiles[SrcIndex];
-				if(pLt->m_HasTune && m_pTiles[TgtIndex].m_Index > 0)
+				m_Tiles[TgtIndex] = pLt->m_Tiles[SrcIndex];
+				if(pLt->m_HasTune && m_Tiles[TgtIndex].m_Index > 0)
 				{
-					m_pTuneTile[TgtIndex].m_Type = m_pTiles[fy * m_Width + fx].m_Index;
+					m_pTuneTile[TgtIndex].m_Type = m_Tiles[fy * m_Width + fx].m_Index;
 
 					if((pLt->m_pTuneTile[SrcIndex].m_Number == 0 && Editor()->m_TuningNumber) || Editor()->m_TuningNumber != pLt->m_TuningNumber)
 						m_pTuneTile[TgtIndex].m_Number = Editor()->m_TuningNumber;
@@ -283,7 +283,7 @@ void CLayerTune::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 				}
 				else
 				{
-					m_pTiles[TgtIndex].m_Index = 0;
+					m_Tiles[TgtIndex].m_Index = 0;
 					m_pTuneTile[TgtIndex].m_Type = 0;
 					m_pTuneTile[TgtIndex].m_Number = 0;
 				}
@@ -292,7 +292,7 @@ void CLayerTune::FillSelection(bool Empty, CLayer *pBrush, CUIRect Rect)
 			STuneTileStateChange::SData Current{
 				m_pTuneTile[TgtIndex].m_Number,
 				m_pTuneTile[TgtIndex].m_Type,
-				m_pTiles[TgtIndex].m_Index};
+				m_Tiles[TgtIndex].m_Index};
 
 			RecordStateChange(fx, fy, Previous, Current);
 		}
