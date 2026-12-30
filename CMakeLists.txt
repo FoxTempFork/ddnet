@@ -2914,6 +2914,7 @@ if(CLIENT)
     render_layer.h
     render_map.cpp
     render_map.h
+    tile_draw_index.h
     # tidy-alphabetical-end
   )
   set(GAME_GENERATED_CLIENT
@@ -3502,6 +3503,7 @@ if((GTEST_FOUND OR DOWNLOAD_GTEST) AND SERVER)
     test.cpp
     test.h
     thread_test.cpp
+    tile_draw_index_test.cpp
     time_test.cpp
     timestamp_test.cpp
     unix_test.cpp
