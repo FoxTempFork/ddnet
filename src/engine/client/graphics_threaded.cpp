@@ -428,6 +428,20 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadTextureRaw(const CImageInfo &I
 
 	AddCmd(Cmd);
 
+	// The command owns the converted RGBA copy. Submit batches without
+	// presenting a frame so the backend can release earlier images while
+	// the next ones are decoded. One large texture can exceed this target.
+	constexpr size_t BatchBytes = 32 * 1024 * 1024;
+#if defined(CONF_VIDEORECORDER)
+	// A buffer submission can also advance the video recorder.
+	if(!IVideo::Current())
+#endif
+	{
+		m_QueuedTextureBytes += (size_t)Image.m_Width * Image.m_Height * 4;
+		if(m_QueuedTextureBytes >= BatchBytes)
+			KickCommandBuffer();
+	}
+
 	return TextureHandle;
 }
 
@@ -645,6 +659,7 @@ bool CGraphics_Threaded::IsImageFormatRgba(const char *pContextName, const CImag
 
 void CGraphics_Threaded::KickCommandBuffer()
 {
+	m_QueuedTextureBytes = 0;
 	m_pBackend->RunBuffer(m_pCommandBuffer);
 
 	std::vector<std::string> WarningStrings;

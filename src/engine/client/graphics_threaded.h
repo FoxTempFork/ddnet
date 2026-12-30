@@ -766,6 +766,7 @@ class CGraphics_Threaded : public IEngineGraphics
 	CCommandBuffer *m_apCommandBuffers[2];
 	CCommandBuffer *m_pCommandBuffer;
 	unsigned m_CurrentCommandBuffer;
+	size_t m_QueuedTextureBytes = 0;
 
 	//
 	class IStorage *m_pStorage;
