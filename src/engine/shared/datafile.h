@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -89,6 +90,9 @@ public:
 		COMPRESSION_BEST,
 	};
 
+	// The producer must own its snapshot and be safe to run on a worker.
+	using FDataSource = std::function<std::shared_ptr<const void>()>;
+
 private:
 	class CDataInfo
 	{
@@ -98,6 +102,7 @@ private:
 		void *m_pCompressedData;
 		int m_CompressedSize;
 		ECompressionLevel m_CompressionLevel;
+		FDataSource m_Source;
 
 		[[nodiscard]] bool Compress(const void *pData);
 	};
@@ -157,9 +162,11 @@ public:
 	[[nodiscard]] bool AddDataImmediate(size_t Size, const void *pData);
 	// Store a zero-filled block without materializing it until Finish.
 	int AddDataZeroed(size_t Size);
+	int AddDataDeferred(size_t Size, FDataSource Source);
 	int AddDataSwapped(size_t Size, const void *pData);
 	int AddDataString(const char *pStr);
 	int AddDataStringArray(const std::vector<const char *> &vpStrings);
+	[[nodiscard]] bool TryFinish();
 	void Finish();
 };
 
