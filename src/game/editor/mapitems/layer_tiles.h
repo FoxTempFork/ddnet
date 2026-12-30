@@ -110,6 +110,7 @@ protected:
 
 public:
 	CLayerTiles(CEditorMap *pMap, int w, int h);
+	static std::shared_ptr<CLayerTiles> CreateFromMap(CEditorMap *pMap, int Width, int Height, const CTile *pData);
 	CLayerTiles(const CLayerTiles &Other);
 	~CLayerTiles() override = default;
 

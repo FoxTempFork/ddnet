@@ -44,6 +44,20 @@ CLayerTiles::CLayerTiles(CEditorMap *pMap, int w, int h) :
 	m_Tiles = CTileGrid((size_t)w * h);
 }
 
+std::shared_ptr<CLayerTiles> CLayerTiles::CreateFromMap(CEditorMap *pMap, int Width, int Height, const CTile *pData)
+{
+	if(!pData)
+		return std::make_shared<CLayerTiles>(pMap, Width, Height);
+
+	// Start empty so Load can choose sparse or dense storage without
+	// first allocating a full blank grid.
+	auto pLayer = std::make_shared<CLayerTiles>(pMap, 0, 0);
+	pLayer->m_Width = Width;
+	pLayer->m_Height = Height;
+	pLayer->m_Tiles.Load(pData, Width, Height);
+	return pLayer;
+}
+
 CLayerTiles::CLayerTiles(const CLayerTiles &Other) :
 	CLayer(Other)
 {
