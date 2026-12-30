@@ -155,6 +155,8 @@ public:
 	int AddData(size_t Size, const void *pData, ECompressionLevel CompressionLevel = COMPRESSION_DEFAULT);
 	// Compress borrowed data before returning instead of copying it for Finish.
 	[[nodiscard]] bool AddDataImmediate(size_t Size, const void *pData);
+	// Store a zero-filled block without materializing it until Finish.
+	int AddDataZeroed(size_t Size);
 	int AddDataSwapped(size_t Size, const void *pData);
 	int AddDataString(const char *pStr);
 	int AddDataStringArray(const std::vector<const char *> &vpStrings);

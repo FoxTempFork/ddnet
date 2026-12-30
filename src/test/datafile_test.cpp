@@ -143,3 +143,34 @@ TEST(Datafile, ImmediateCompression)
 	if(!HasFailure())
 		pStorage->RemoveFile(Info.m_aFilename, IStorage::TYPE_SAVE);
 }
+
+TEST(Datafile, ZeroedBlocks)
+{
+	std::unique_ptr<IStorage> pStorage = CreateLocalStorage();
+	ASSERT_NE(pStorage, nullptr);
+	CTestInfo Info;
+	{
+		CDataFileWriter Writer;
+		ASSERT_TRUE(Writer.Open(pStorage.get(), Info.m_aFilename));
+		EXPECT_EQ(Writer.AddDataZeroed(1), 0);
+		EXPECT_EQ(Writer.AddDataString("layer"), 1);
+		EXPECT_EQ(Writer.AddDataZeroed(65537), 2);
+		CDataFileWriter Job(std::move(Writer));
+		Job.Finish();
+	}
+
+	CDataFileReader Reader;
+	ASSERT_TRUE(Reader.Open(pStorage.get(), Info.m_aFilename, IStorage::TYPE_ALL));
+	ASSERT_EQ(Reader.NumData(), 3);
+	ASSERT_EQ(Reader.GetDataSize(0), 1);
+	EXPECT_STREQ(Reader.GetDataString(0), "");
+	EXPECT_STREQ(Reader.GetDataString(1), "layer");
+	ASSERT_EQ(Reader.GetDataSize(2), 65537);
+	const auto *pBytes = static_cast<const unsigned char *>(Reader.GetData(2));
+	ASSERT_NE(pBytes, nullptr);
+	for(int i = 0; i < 65537; ++i)
+		ASSERT_EQ(pBytes[i], 0);
+	Reader.Close();
+	if(!HasFailure())
+		pStorage->RemoveFile(Info.m_aFilename, IStorage::TYPE_SAVE);
+}

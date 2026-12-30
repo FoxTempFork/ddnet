@@ -1220,6 +1220,18 @@ int CDataFileWriter::AddData(size_t Size, const void *pData, ECompressionLevel C
 	return m_vDatas.size() - 1;
 }
 
+int CDataFileWriter::AddDataZeroed(size_t Size)
+{
+	dbg_assert(Size > 0 && Size <= (size_t)std::numeric_limits<int>::max(), "Invalid block size");
+	dbg_assert(m_vDatas.size() < (size_t)std::numeric_limits<int>::max(), "Too many data");
+
+	CDataInfo Info{};
+	Info.m_UncompressedSize = Size;
+	Info.m_CompressionLevel = COMPRESSION_DEFAULT;
+	m_vDatas.emplace_back(Info);
+	return m_vDatas.size() - 1;
+}
+
 int CDataFileWriter::AddDataSwapped(size_t Size, const void *pData)
 {
 	dbg_assert(Size > 0 && pData != nullptr, "Data missing");
@@ -1324,6 +1336,13 @@ void CDataFileWriter::Finish()
 		if(DataInfo.m_pCompressedData != nullptr)
 			continue;
 
+		// A block without either buffer represents zeros. Only one such
+		// block needs an input buffer at a time, even for large maps.
+		if(DataInfo.m_pUncompressedData == nullptr)
+		{
+			DataInfo.m_pUncompressedData = calloc(DataInfo.m_UncompressedSize, 1);
+			dbg_assert(DataInfo.m_pUncompressedData != nullptr, "Failed to allocate zero block");
+		}
 		const bool Success = DataInfo.Compress(DataInfo.m_pUncompressedData);
 		free(DataInfo.m_pUncompressedData);
 		DataInfo.m_pUncompressedData = nullptr;
