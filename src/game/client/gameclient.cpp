@@ -582,7 +582,9 @@ void CGameClient::OnConnected()
 	const char *pLoadMapContent = Localize("Initializing map logic");
 	// render loading before skip is calculated
 	m_Menus.RenderLoading(pConnectCaption, pLoadMapContent, 0);
-	m_Layers.Init(Map(), false, true);
+	// Buffered rendering uploads each design layer once and never reads tile skips.
+	// Building them here would decompress all layers before the texture uploads.
+	m_Layers.Init(Map(), false, !Graphics()->IsTileBufferingEnabled());
 	m_Collision.Init(Layers());
 	m_GameWorld.m_Core.InitSwitchers(m_Collision.m_HighestSwitchNumber);
 	m_GameWorld.m_PredictedEvents.clear();
